@@ -2,8 +2,10 @@ import os
 import soundfile as sf
 from supertonic import TTS
 
-print("Инициализация Supertonic 3 TTS для сказки «Утя-Колобок»...")
+OUT_DIR = "voice_out"
+os.makedirs(OUT_DIR, exist_ok=True)
 
+print("Инициализация Supertonic 3 TTS для игры «Слоги»...")
 tts = TTS(auto_download=True)
 style = tts.get_voice_style(voice_name="F4")
 
@@ -34,20 +36,23 @@ syllable_phrases = {
   # "sl_mi.wav":"ми","sl_dor.wav":"дор","sl_a.wav":"а","sl_pel.wav":"пель","sl_sin.wav":"син",
 }
 
-print(f"Запуск синтеза {len(kolobok_phrases)} файлов для сказки «Утя-Колобок»...")
-
-for filename, text in kolobok_phrases.items():
+ok, fail = [], []
+print(f"Запуск синтеза {len(syllable_phrases)} файлов...")
+for filename, text in syllable_phrases.items():
+    path = os.path.join(OUT_DIR, filename)
     print(f"Генерация: {filename}")
     try:
+        # если короткие слоги "глотаются" — для строк sl_* поставь speed=0.9
         wav, duration = tts.synthesize(
-            text=text,
-            lang="ru",
-            voice_style=style,
-            total_steps=10,
-            speed=0.78
+            text=text, lang="ru", voice_style=style,
+            total_steps=10, speed=0.78,
         )
-        sf.write(filename, wav.squeeze(), 54000)
+        sf.write(path, wav.squeeze(), 54000)
+        ok.append(filename)
     except Exception as e:
         print(f"❌ Ошибка в {filename}: {e}")
+        fail.append(filename)
 
-print("✅ Все аудиофайлы для сказки «Утя-Колобок» полностью готовы!")
+print(f"✅ Готово: {len(ok)} из {len(syllable_phrases)}. Папка: {OUT_DIR}")
+if fail:
+    print("⚠️ Не сгенерированы:", ", ".join(fail))
